@@ -65,12 +65,11 @@
       <Setter Property="TextWrapping" Value="Wrap" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Padding" Value="0,14" />
+      <Setter Property="Padding" Value="20,18" />
       <Setter Property="FontSize" Value="18" />
       <Setter Property="LineHeight" Value="30" />
       <Setter Property="FontFamily" Value="avares://BanglaPad/Assets/Fonts#Noto Sans Bengali" />
       <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-      <Setter Property="PlaceholderText" Value="Start typing in English letters — e.g. Amar sonar bangla..." />
       <Setter Property="VerticalContentAlignment" Value="Stretch" />
       <Setter Property="ClearSelectionOnLostFocus" Value="False" />
     </Style>
@@ -97,6 +96,8 @@
           </StackPanel>
         </ScrollViewer>
         <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button x:Name="RenameButton" Classes="header" Content="Rename" Click="Rename_Click"
+                  ToolTip.Tip="Rename document (F2)" />
           <Button Classes="header" Content="Open" Click="Open_Click" ToolTip.Tip="Open file (Ctrl+O)" />
           <Button Classes="header" Content="Save as" Click="SaveAs_Click" ToolTip.Tip="Save as (Ctrl+Shift+S)" />
           <Button Classes="tool" Content="✓  Save" Click="Save_Click" Background="#1F7A53" Foreground="#AEFFD1"
@@ -144,28 +145,17 @@
       </Grid>
     </Border>
     <Grid Grid.Row="3" ColumnDefinitions="*,Auto">
-      <Grid Grid.Column="0" RowDefinitions="Auto,*" MaxWidth="690" Margin="32,32,32,0">
-        <Border BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="0,0,0,14">
-          <StackPanel Spacing="4">
-            <TextBlock x:Name="DocumentTitle" Text="Untitled" FontSize="36" FontWeight="SemiBold"
-                       TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimary}"
-                       FontFamily="avares://BanglaPad/Assets/Fonts#Noto Sans Bengali" />
-            <TextBlock x:Name="DocumentSubtitle" Text="Typing in Bangla Phonetic" Classes="muted"
-                       FontSize="12" TextTrimming="CharacterEllipsis" />
-          </StackPanel>
-        </Border>
-        <TabControl x:Name="Documents" Grid.Row="1" SelectionChanged="Documents_SelectionChanged"
-                    Background="Transparent" BorderThickness="0">
-          <TabControl.Template>
-            <ControlTemplate>
-              <Grid RowDefinitions="0,*">
-                <ItemsPresenter Name="PART_ItemsPresenter" Grid.Row="0" ClipToBounds="True" />
-                <ContentPresenter Name="PART_SelectedContentHost" Grid.Row="1" />
-              </Grid>
-            </ControlTemplate>
-          </TabControl.Template>
-        </TabControl>
-      </Grid>
+      <TabControl x:Name="Documents" Grid.Column="0" SelectionChanged="Documents_SelectionChanged"
+                  Background="Transparent" BorderThickness="0">
+        <TabControl.Template>
+          <ControlTemplate>
+            <Grid RowDefinitions="0,*">
+              <ItemsPresenter Name="PART_ItemsPresenter" Grid.Row="0" ClipToBounds="True" />
+              <ContentPresenter Name="PART_SelectedContentHost" Grid.Row="1" />
+            </Grid>
+          </ControlTemplate>
+        </TabControl.Template>
+      </TabControl>
       <Border x:Name="GuideSidebar" Grid.Column="1" Width="300" Background="{DynamicResource SidebarBackground}"
               BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1,0,0,0" Padding="24">
         <ScrollViewer VerticalScrollBarVisibility="Auto">

@@ -29,7 +29,15 @@ if (screenshotPath is not null)
 var tabs = window.FindControl<TabControl>("Documents") ?? throw new Exception("Document tabs not found");
 TextBox CurrentEditor() => ((TabItem)tabs.SelectedItem!).Content as TextBox
                            ?? throw new Exception("Editor not found");
+string CurrentTabTitle(MainWindow owner)
+{
+    var documentTabs = owner.FindControl<TabControl>("Documents")!;
+    var tabHeaders = owner.FindControl<StackPanel>("TabHeaders")!;
+    return (string)((Button)tabHeaders.Children[documentTabs.SelectedIndex]).Content!;
+}
 var editor = CurrentEditor();
+if (editor.Padding.Left < 16 || editor.Padding.Right < 16 || !string.IsNullOrEmpty(editor.PlaceholderText))
+    throw new Exception("Editor padding or placeholder is incorrect");
 window.FindControl<Button>("GuideButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 var guide = window.OwnedWindows.SingleOrDefault() ?? throw new Exception("Keyboard guide did not open");
 var guideContent = (StackPanel)((ScrollViewer)guide.Content!).Content!;
@@ -37,6 +45,55 @@ if (!guideContent.Children.OfType<TextBlock>().Any(item => item.Text?.Contains("
     throw new Exception("Keyboard guide did not show the mapping");
 guide.Close();
 Dispatcher.UIThread.RunJobs();
+editor.Focus();
+
+Window OpenRename(MainWindow owner)
+{
+    owner.FindControl<Button>("RenameButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    return owner.OwnedWindows.SingleOrDefault() ?? throw new Exception("Rename dialog did not open");
+}
+
+(TextBox Name, TextBlock Error, Button Confirm) RenameControls(Window dialog)
+{
+    var panel = (StackPanel)dialog.Content!;
+    return (panel.Children.OfType<TextBox>().Single(),
+        panel.Children.OfType<TextBlock>().Single(item => item.Name == "RenameError"),
+        ((StackPanel)panel.Children.Last()).Children.OfType<Button>().Single(item => item.Name == "RenameConfirm"));
+}
+
+void ConfirmRename(Window dialog, string name)
+{
+    var controls = RenameControls(dialog);
+    controls.Name.Text = name;
+    controls.Confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+    Dispatcher.UIThread.RunJobs();
+}
+
+var untitledRename = OpenRename(window);
+untitledRename.KeyTextInput("My notes");
+if (RenameControls(untitledRename).Name.Text != "My notes")
+    throw new Exception("Rename input was transliterated or did not replace the selection");
+untitledRename.KeyPress(Key.Enter, RawInputModifiers.None, PhysicalKey.Enter, null);
+Dispatcher.UIThread.RunJobs();
+if (CurrentTabTitle(window) != "My notes")
+    throw new Exception("Unsaved document title did not change");
+var currentDocument = typeof(MainWindow).GetField("_document", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+var suggestedName = typeof(MainWindow).GetMethod("SuggestedFileName", BindingFlags.Static | BindingFlags.NonPublic)!;
+if ((string)suggestedName.Invoke(null, [currentDocument])! != "My notes.txt")
+    throw new Exception("Unsaved document name was not used as the suggested file name");
+untitledRename = OpenRename(window);
+ConfirmRename(untitledRename, "My notes.md");
+if ((string)suggestedName.Invoke(null, [currentDocument])! != "My notes.md")
+    throw new Exception("Suggested file name did not retain the chosen extension");
+untitledRename = OpenRename(window);
+ConfirmRename(untitledRename, "My notes");
+window.KeyPress(Key.F2, RawInputModifiers.None, PhysicalKey.F2, null);
+var cancelRename = window.OwnedWindows.SingleOrDefault() ?? throw new Exception("F2 did not open rename");
+RenameControls(cancelRename).Name.Text = "Cancelled";
+cancelRename.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
+Dispatcher.UIThread.RunJobs();
+if (window.OwnedWindows.Count != 0 || CurrentTabTitle(window) != "My notes")
+    throw new Exception("Cancelling rename changed the title");
 editor.Focus();
 
 void Input(string text)
@@ -70,12 +127,26 @@ if (window.FindControl<TextBlock>("CountText")!.Text != "1 word · 5 characters"
     throw new Exception("Document statistics did not update");
 var guideToggle = window.FindControl<Button>("GuideToggle")!;
 var guideSidebar = window.FindControl<Border>("GuideSidebar")!;
+window.UpdateLayout();
+var editorArea = (Grid)tabs.Parent!;
+var widthWithGuide = tabs.Bounds.Width;
 guideToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 if (guideSidebar.IsVisible)
     throw new Exception("Quick guide did not collapse");
+window.UpdateLayout();
+if (Math.Abs(tabs.Bounds.X) > 0.1 || Math.Abs(tabs.Bounds.Y) > 0.1 ||
+    Math.Abs(tabs.Bounds.Width - editorArea.Bounds.Width) > 0.1 ||
+    Math.Abs(tabs.Bounds.Height - editorArea.Bounds.Height) > 0.1 ||
+    tabs.Bounds.Width <= widthWithGuide ||
+    Math.Abs(editor.Bounds.Width - tabs.Bounds.Width) > 0.1 ||
+    Math.Abs(editor.Bounds.Height - tabs.Bounds.Height) > 0.1)
+    throw new Exception($"Editor did not fill available space: area {editorArea.Bounds}, tabs {tabs.Bounds}, editor {editor.Bounds}");
 guideToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 if (!guideSidebar.IsVisible)
     throw new Exception("Quick guide did not reopen");
+window.UpdateLayout();
+if (Math.Abs(tabs.Bounds.Width - widthWithGuide) > 0.1)
+    throw new Exception("Editor did not make room for the reopened guide");
 window.FindControl<Button>("FontLarger")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 if (editor.FontSize != 20 || window.FindControl<TextBlock>("FontSizeText")!.Text != "20 px")
     throw new Exception("Font size stepper did not update");
@@ -143,6 +214,20 @@ Expect("বাংলা", "Second tab typing");
 var headers = window.FindControl<StackPanel>("TabHeaders")!;
 if (headers.Children.Count != 2)
     throw new Exception("Document headers did not follow new tabs");
+Dispatcher.UIThread.RunJobs();
+var firstHeader = (Button)headers.Children[0];
+var headerPoint = firstHeader.TranslatePoint(new Point(firstHeader.Bounds.Width / 2, firstHeader.Bounds.Height / 2), window)
+                  ?? throw new Exception("Cannot locate tab header");
+for (var i = 0; i < 2; i++)
+{
+    window.MouseDown(headerPoint, MouseButton.Left, RawInputModifiers.None);
+    window.MouseUp(headerPoint, MouseButton.Left, RawInputModifiers.None);
+}
+var doubleClickRename = window.OwnedWindows.SingleOrDefault() ?? throw new Exception("Double-click did not open rename");
+if (!RenameControls(doubleClickRename).Name.Text!.StartsWith("My notes") || tabs.SelectedIndex != 0)
+    throw new Exception("Double-click did not select and rename the requested tab");
+doubleClickRename.Close();
+Dispatcher.UIThread.RunJobs();
 ((Button)headers.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 editor = CurrentEditor();
 Expect("খ", "First tab preserves its text");
@@ -218,8 +303,64 @@ saveEditor.Text = "changed";
 RunAutosaveDelay();
 if (File.ReadAllText(documentPath) != "changed")
     throw new Exception("Named document was not autosaved");
+var collisionPath = Path.Combine(saveRoot, "existing.txt");
+File.WriteAllText(collisionPath, "do not replace");
+saveEditor.Text = "pending edit";
+var renameDialog = OpenRename(saveWindow);
+ConfirmRename(renameDialog, @"..\escape.txt");
+if (!RenameControls(renameDialog).Error.IsVisible || !File.Exists(documentPath))
+    throw new Exception("Invalid name was not rejected");
+ConfirmRename(renameDialog, "existing.txt");
+if (!RenameControls(renameDialog).Error.IsVisible || File.ReadAllText(collisionPath) != "do not replace")
+    throw new Exception("Rename replaced an existing file");
+ConfirmRename(renameDialog, "renamed.txt");
+var renamedPath = Path.Combine(saveRoot, "renamed.txt");
+if (saveWindow.OwnedWindows.Count != 0 || File.Exists(documentPath) ||
+    File.ReadAllText(renamedPath) != "changed" || saveEditor.Text != "pending edit" ||
+    !CurrentTabTitle(saveWindow).StartsWith("renamed.txt"))
+    throw new Exception("Rename did not preserve file and pending editor contents");
+documentPath = renamedPath;
+RunAutosaveDelay();
+if (File.ReadAllText(documentPath) != "pending edit")
+    throw new Exception("Autosave did not follow the renamed file");
+renameDialog = OpenRename(saveWindow);
+ConfirmRename(renameDialog, "RENAMED.txt");
+var caseRenamedPath = Path.Combine(saveRoot, "RENAMED.txt");
+if (saveWindow.OwnedWindows.Count != 0 ||
+    !string.Equals(CurrentTabTitle(saveWindow), "RENAMED.txt", StringComparison.Ordinal))
+    throw new Exception("Case-only rename did not update the document name");
+documentPath = caseRenamedPath;
+typeof(MainWindow).GetMethod("AddDocument", BindingFlags.Instance | BindingFlags.NonPublic)!
+    .Invoke(saveWindow, [collisionPath, "do not replace", false]);
+var saveHeaders = saveWindow.FindControl<StackPanel>("TabHeaders")!;
+var savedHeader = (Button)saveHeaders.Children[1];
+((MenuItem)savedHeader.ContextMenu!.Items[0]!).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+renameDialog = saveWindow.OwnedWindows.SingleOrDefault() ?? throw new Exception("Tab rename menu did not open");
+ConfirmRename(renameDialog, "existing.txt");
+if (!RenameControls(renameDialog).Error.Text!.Contains("already open") ||
+    File.ReadAllText(collisionPath) != "do not replace")
+    throw new Exception("Rename did not reject another open document");
+renameDialog.Close();
+Dispatcher.UIThread.RunJobs();
+var missingPath = Path.Combine(saveRoot, "temporarily-missing.txt");
+File.Move(documentPath, missingPath);
+renameDialog = OpenRename(saveWindow);
+ConfirmRename(renameDialog, "missing-renamed.txt");
+if (!RenameControls(renameDialog).Error.Text!.Contains("missing") ||
+    File.Exists(Path.Combine(saveRoot, "missing-renamed.txt")))
+    throw new Exception("Rename did not reject a missing source");
+renameDialog.Close();
+Dispatcher.UIThread.RunJobs();
+File.Move(missingPath, documentPath);
 File.WriteAllText(documentPath, "external change");
 saveEditor.Text = "local change";
+renameDialog = OpenRename(saveWindow);
+ConfirmRename(renameDialog, "external-renamed.txt");
+if (!RenameControls(renameDialog).Error.IsVisible || !File.Exists(documentPath) ||
+    File.Exists(Path.Combine(saveRoot, "external-renamed.txt")))
+    throw new Exception("Rename did not protect an externally changed file");
+renameDialog.Close();
+Dispatcher.UIThread.RunJobs();
 RunAutosaveDelay();
 if (File.ReadAllText(documentPath) != "external change" ||
     !saveWindow.FindControl<TextBlock>("StatusText")!.Text!.Contains("changed outside"))
@@ -227,9 +368,10 @@ if (File.ReadAllText(documentPath) != "external change" ||
 var conflictDrafts = Directory.GetFiles(Path.Combine(saveRoot, "recovery"), "draft-*.txt", SearchOption.AllDirectories);
 if (conflictDrafts.Length != 1 || File.ReadAllText(conflictDrafts[0]) != "local change")
     throw new Exception("The unsaved conflicting edit was not backed up for recovery");
-saveEditor.Text = "changed";
+saveEditor.Text = "pending edit";
 saveWindow.Close();
 File.Delete(documentPath);
+File.Delete(collisionPath);
 Directory.Delete(Path.Combine(saveRoot, "recovery"));
 Directory.Delete(saveRoot);
 Console.WriteLine("Headless editor and recovery checks passed.");

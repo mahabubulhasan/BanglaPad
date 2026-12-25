@@ -31,6 +31,7 @@ public partial class MainWindow : Window
         public required Button Header { get; init; }
         public DispatcherTimer Timer { get; } = new() { Interval = TimeSpan.FromSeconds(2) };
         public string? Path { get; set; }
+        public string UntitledName { get; set; } = "Untitled";
         public string SavedText { get; set; } = "";
         public Guid RecoveryId { get; } = Guid.NewGuid();
         public bool IsDirty => (Editor.Text ?? "") != SavedText;
@@ -85,6 +86,19 @@ public partial class MainWindow : Window
             Documents.SelectedItem = document.Tab;
             document.Editor.Focus();
         };
+        header.DoubleTapped += async (_, e) =>
+        {
+            e.Handled = true;
+            Documents.SelectedItem = document.Tab;
+            await RenameDocumentAsync(document);
+        };
+        var rename = new MenuItem { Header = "Rename…" };
+        rename.Click += async (_, _) =>
+        {
+            Documents.SelectedItem = document.Tab;
+            await RenameDocumentAsync(document);
+        };
+        header.ContextMenu = new ContextMenu { Items = { rename } };
         document.Timer.Tick += (_, _) => AutosaveDocument(document);
         _documents.Add(document);
         UpdateTab(document);
@@ -212,19 +226,26 @@ public partial class MainWindow : Window
 
     private static void UpdateTab(Document document)
     {
-        var title = (document.Path is null ? "Untitled" : Path.GetFileName(document.Path))
+        var title = DocumentName(document)
                     + (document.IsDirty ? " •" : "");
         document.Tab.Header = title;
         document.Header.Content = title;
-        ToolTip.SetTip(document.Header, document.Path ?? "Untitled document");
+        ToolTip.SetTip(document.Header, document.Path ?? $"{document.UntitledName} (unsaved document)");
+    }
+
+    private static string DocumentName(Document document) =>
+        document.Path is null ? document.UntitledName : Path.GetFileName(document.Path);
+
+    private static string SuggestedFileName(Document document)
+    {
+        var name = DocumentName(document);
+        return document.Path is null && !Path.HasExtension(name) ? name + ".txt" : name;
     }
 
     private void UpdateDocumentDisplay()
     {
         UpdateTab(_document!);
-        var name = _path is null ? "Untitled" : Path.GetFileName(_path);
-        DocumentTitle.Text = name + (IsDirty ? " •" : "");
-        DocumentSubtitle.Text = $"{_path ?? "Untitled document"} · {(_banglaMode ? "Bangla phonetic" : "English")}";
+        var name = DocumentName(_document!);
         var text = Editor.Text ?? "";
         var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
         CountText.Text = $"{words:N0} {(words == 1 ? "word" : "words")} · " +
@@ -326,7 +347,7 @@ public partial class MainWindow : Window
         var file = await StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
             Title = "Save your document",
-            SuggestedFileName = _path is null ? "Untitled.txt" : Path.GetFileName(_path),
+            SuggestedFileName = SuggestedFileName(_document!),
             DefaultExtension = "txt",
             FileTypeChoices = [TextFile]
         });
@@ -509,6 +530,57 @@ public partial class MainWindow : Window
     private async void Save_Click(object? sender, RoutedEventArgs e) => await SaveAsync(false);
     private async void SaveAs_Click(object? sender, RoutedEventArgs e) => await SaveAsync(true);
 
+    private async void Rename_Click(object? sender, RoutedEventArgs e) =>
+        await RenameDocumentAsync(_document!);
+
+    private async Task RenameDocumentAsync(Document document)
+    {
+        ResetComposition();
+        await new RenameWindow(DocumentName(document), document.Path is not null,
+            name => RenameDocument(document, name)).ShowDialog<bool>(this);
+        document.Editor.Focus();
+    }
+
+    private string? RenameDocument(Document document, string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name is "." or ".." ||
+            name.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 ||
+            name.EndsWith(' ') || name.EndsWith('.'))
+            return "Enter a valid file name without folder separators or a trailing space or period.";
+
+        if (document.Path is null)
+        {
+            document.UntitledName = name;
+        }
+        else
+        {
+            var oldPath = document.Path;
+            var newPath = Path.Combine(Path.GetDirectoryName(oldPath)!, name);
+            if (string.Equals(oldPath, newPath, StringComparison.Ordinal))
+                return null;
+            if (_documents.Any(other => !ReferenceEquals(other, document) &&
+                    string.Equals(other.Path, newPath, StringComparison.OrdinalIgnoreCase)))
+                return "That file is already open in another tab.";
+            try
+            {
+                if (!File.Exists(oldPath) || File.ReadAllText(oldPath, Utf8) != document.SavedText)
+                    return "The file is missing or changed outside Bangla Pad. Use Save as to preserve your changes.";
+                File.Move(oldPath, newPath, overwrite: false);
+                document.Path = newPath;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or DecoderFallbackException or ArgumentException or NotSupportedException)
+            {
+                return $"Could not rename: {ex.Message}";
+            }
+        }
+
+        UpdateTab(document);
+        if (ReferenceEquals(document, _document))
+            UpdateDocumentDisplay();
+        StatusText.Text = "Document renamed";
+        return null;
+    }
+
     private void Mode_Click(object? sender, RoutedEventArgs e)
     {
         _banglaMode = !_banglaMode;
@@ -597,6 +669,12 @@ public partial class MainWindow : Window
 
     private void Window_KeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F2 && e.KeyModifiers == KeyModifiers.None)
+        {
+            Rename_Click(sender, e);
+            e.Handled = true;
+            return;
+        }
         if (!e.KeyModifiers.HasFlag(KeyModifiers.Control))
             return;
         switch (e.Key)
