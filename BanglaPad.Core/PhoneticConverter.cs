@@ -18,7 +18,14 @@ public static class PhoneticConverter
         ["^"] = "ঁ", ["NN"] = "ঁ", ["tt"] = "ৎ", ["a"] = "া", ["e"] = "ে",
         ["o"] = "ো", ["i"] = "ি", ["ii"] = "ী", ["u"] = "ু", ["uu"] = "ূ",
         ["oi"] = "ৈ", ["ou"] = "ৌ", ["+"] = "্", ["w"] = "্", ["wr"] = "ৃ",
-        ["$"] = "৳", ["gg"] = "জ্ঞ", ["x"] = "ক্স", ["++"] = "+"
+        ["$"] = "৳", ["gg"] = "জ্ঞ", ["x"] = "ক্স", ["++"] = "+",
+        ["y"] = "য়", ["Y"] = "্য", ["W"] = "ৃ"
+    };
+
+    private static readonly Dictionary<string, string> WordExceptions = new(StringComparer.Ordinal)
+    {
+        ["bij+NGn"] = "বিজ্ঞান",
+        ["rYab"] = "ব়্যাব"
     };
 
     public static bool IsPhoneticCharacter(char value) =>
@@ -30,6 +37,26 @@ public static class PhoneticConverter
         var result = new System.Text.StringBuilder(input.Length);
         for (var index = 0; index < input.Length;)
         {
+            if (index == 0 || !IsPhoneticCharacter(input[index - 1]))
+            {
+                var matched = false;
+                foreach (var (word, output) in WordExceptions)
+                {
+                    var end = index + word.Length;
+                    if (end <= input.Length &&
+                        input.AsSpan(index, word.Length).SequenceEqual(word.AsSpan()) &&
+                        (end == input.Length || !IsPhoneticCharacter(input[end])))
+                    {
+                        result.Append(output);
+                        index = end;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (matched)
+                    continue;
+            }
+
             if (index + 1 < input.Length && Mappings.TryGetValue(input.Substring(index, 2), out var pair))
             {
                 result.Append(pair);

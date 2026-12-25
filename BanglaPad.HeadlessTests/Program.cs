@@ -111,6 +111,22 @@ Expect("বাংলা কa+", "Literal plus");
 
 editor.Clear();
 editor.Focus();
+Input("HwrDy");
+Expect("হৃদয়", "Additional y mapping");
+window.KeyTextInput(" ");
+Input("mWTYu");
+Expect("হৃদয় মৃত্যু", "Additional W and Y mappings");
+window.KeyTextInput(" ");
+Input("bij+NGn");
+Expect("হৃদয় মৃত্যু বিজ্ঞান", "Legacy বিজ্ঞান spelling");
+window.KeyTextInput(" ");
+Input("rYab");
+Expect("হৃদয় মৃত্যু বিজ্ঞান ব়্যাব", "Legacy ব়্যাব spelling");
+window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
+Expect("হৃদয় মৃত্যু বিজ্ঞান র্যা", "Backspace reverses a whole-word exception");
+
+editor.Clear();
+editor.Focus();
 Input("kh");
 window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
 if (editor.Text == "খ")

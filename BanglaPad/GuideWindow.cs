@@ -37,17 +37,19 @@ internal sealed class GuideWindow : Window
             "t → ট     th → ঠ     d → ড     dh → ঢ     N → ণ\n" +
             "T → ত     Th → থ     D → দ     Dh → ধ     n → ন\n" +
             "p → প     ph / f → ফ     b → ব     bh / v → ভ     m → ম\n" +
-            "z → য     r → র     l → ল     sh → শ     S → ষ     s → স     h / H → হ");
+            "z → য     y → য়     Y → ্য     r → র     l → ল\n" +
+            "sh → শ     S → ষ     s → স     h / H → হ");
         AddSection(content, "Vowel signs and marks",
             "a → া     e → ে     o → ো     i → ি     ii → ী     u → ু     uu → ূ\n" +
-            "oi → ৈ     ou → ৌ     wr → ৃ     + / w → ্\n" +
+            "oi → ৈ     ou → ৌ     wr / W → ৃ     + / w → ্\n" +
             "HH → ঃ     ng → ং     ^ / NN → ঁ     tt → ৎ     $ → ৳");
         AddSection(content, "Useful combinations",
             "k+S → ক্ষ     j+NG / gg → জ্ঞ     k+s / x → ক্স\n" +
-            "bangla → বাংলা     Amar → আমার     kxbajar → কক্সবাজার");
+            "bangla → বাংলা     Amar → আমার     kxbajar → কক্সবাজার\n" +
+            "bij+NGn → বিজ্ঞান     rYab → ব়্যাব");
         content.Children.Add(new TextBlock
         {
-            Text = "The original layout does not define y, Y or W; they currently remain unchanged.",
+            Text = "bij+NGn and rYab are special whole-word spellings.",
             TextWrapping = TextWrapping.Wrap,
             FontSize = 13
         });

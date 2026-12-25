@@ -35,13 +35,9 @@ an editable file-renaming control.
 
 Typing is case-sensitive. `+` joins characters and `++` inserts a literal plus.
 Backspace reverses the most recently typed phonetic key while the current
-composition remains active. Characters without documented mappings, including
-`y`, `Y`, and `W`, remain literal.
-
-The published examples `HwrDy` → হৃদয় and `bij+NGn` → বিজ্ঞান cannot both be
-derived from the documented key table: the former uses an unspecified `y`,
-and the latter lacks the `a` needed for the vowel sign. These cases are
-retained as failing regression checks until their intended behavior is resolved.
+composition remains active. The additional keys `y` → য়, `Y` → ্য and `W` → ৃ
+follow the published examples. The spellings `bij+NGn` → বিজ্ঞান and `rYab` → ব়্যাব
+are whole-word exceptions; the regular `j+NG` and `r` mappings apply elsewhere.
 
 The first increment does not yet include printing or system-wide input. macOS
 and Linux have not yet been validated.
@@ -53,8 +49,6 @@ dotnet build .\BanglaPad\BanglaPad.csproj
 dotnet run --project .\BanglaPad.Tests\BanglaPad.Tests.csproj
 dotnet run --project .\BanglaPad.HeadlessTests\BanglaPad.HeadlessTests.csproj
 ```
-
-The regression runner currently reports the two unresolved examples above.
 
 ## Font
 
