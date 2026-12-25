@@ -250,6 +250,13 @@ Expect("বাংলা কa+", "Literal plus");
 
 editor.Clear();
 editor.Focus();
+Input("R");
+Expect("ড়", "Live typing ড় with R");
+window.KeyTextInput(" ");
+Input("Rh");
+Expect("ড় ঢ়", "Live typing ঢ় with Rh");
+editor.Clear();
+editor.Focus();
 Input("HwrDy");
 Expect("হৃদয়", "Additional y mapping");
 window.KeyTextInput(" ");

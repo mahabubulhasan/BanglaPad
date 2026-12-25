@@ -57,7 +57,8 @@ The app starts at 800 by 550 device-independent pixels and can be resized down t
 Typing is case-sensitive. `+` joins characters and `++` inserts a literal plus.
 Backspace reverses the most recently typed phonetic key while the current
 composition remains active. The additional keys `y` → য়, `Y` → ্য and `W` → ৃ
-follow the published examples. The spellings `bij+NGn` → বিজ্ঞান and `rYab` → ব়্যাব
+follow the published examples. `R` → ড় and `Rh` → ঢ় map the two retroflex letters with nukta.
+The spellings `bij+NGn` → বিজ্ঞান and `rYab` → ব়্যাব
 are whole-word exceptions; the regular `j+NG` and `r` mappings apply elsewhere.
 
 The first increment does not yet include printing or system-wide input. macOS

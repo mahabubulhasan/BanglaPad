@@ -34,7 +34,7 @@ internal sealed class GuideWindow : Window
         AddSection(content, "Consonants",
             "k → ক     kh / K → খ     g → গ     gh / G → ঘ     Ng → ঙ\n" +
             "c → চ     ch / C → ছ     j → জ     jh / J → ঝ     NG → ঞ\n" +
-            "t → ট     th → ঠ     d → ড     dh → ঢ     N → ণ\n" +
+            "t → ট     th → ঠ     d → ড     dh → ঢ     R → ড়     Rh → ঢ়     N → ণ\n" +
             "T → ত     Th → থ     D → দ     Dh → ধ     n → ন\n" +
             "p → প     ph / f → ফ     b → ব     bh / v → ভ     m → ম\n" +
             "z → য     y → য়     Y → ্য     r → র     l → ল\n" +
