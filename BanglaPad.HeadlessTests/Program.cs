@@ -1,0 +1,186 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Input.Raw;
+using Avalonia.Interactivity;
+using Avalonia.Threading;
+using BanglaPad;
+using System.Reflection;
+
+AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+
+var recoveryRoot = Path.Combine(Path.GetTempPath(), $"BanglaPad-headless-{Guid.NewGuid():N}");
+var window = new MainWindow(recoveryRoot);
+window.Show();
+var tabs = window.FindControl<TabControl>("Documents") ?? throw new Exception("Document tabs not found");
+TextBox CurrentEditor() => ((TabItem)tabs.SelectedItem!).Content as TextBox
+                           ?? throw new Exception("Editor not found");
+var editor = CurrentEditor();
+window.FindControl<Button>("GuideButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+var guide = window.OwnedWindows.SingleOrDefault() ?? throw new Exception("Keyboard guide did not open");
+var guideContent = (StackPanel)((ScrollViewer)guide.Content!).Content!;
+if (!guideContent.Children.OfType<TextBlock>().Any(item => item.Text?.Contains("kh / K → খ") == true))
+    throw new Exception("Keyboard guide did not show the mapping");
+guide.Close();
+Dispatcher.UIThread.RunJobs();
+editor.Focus();
+
+void Input(string text)
+{
+    foreach (var character in text)
+    {
+        var keyName = char.ToUpperInvariant(character).ToString();
+        if (Enum.TryParse<Key>(keyName, out var key) &&
+            Enum.TryParse<PhysicalKey>(keyName, out var physical))
+        {
+            var modifiers = char.IsUpper(character) ? RawInputModifiers.Shift : RawInputModifiers.None;
+            window.KeyPress(key, modifiers, physical, character.ToString());
+            window.KeyTextInput(character.ToString());
+            window.KeyRelease(key, modifiers, physical, character.ToString());
+            continue;
+        }
+        window.KeyTextInput(character.ToString());
+    }
+}
+
+void Expect(string expected, string scenario)
+{
+    if (editor.Text != expected)
+        throw new Exception($"{scenario}: expected '{expected}', got '{editor.Text}'");
+}
+
+Input("bangla");
+Expect("বাংলা", "Live typing");
+window.KeyPress(Key.W, RawInputModifiers.Control, PhysicalKey.W, "w");
+var closePrompt = window.OwnedWindows.SingleOrDefault()
+                  ?? throw new Exception("Closing a dirty tab did not prompt");
+closePrompt.Close(ConfirmChoice.Cancel);
+void RunAutosaveDelay()
+{
+    var frame = new DispatcherFrame();
+    _ = Task.Delay(TimeSpan.FromMilliseconds(2500)).ContinueWith(
+        _ => Dispatcher.UIThread.Post(() => frame.Continue = false));
+    Dispatcher.UIThread.PushFrame(frame);
+}
+RunAutosaveDelay();
+var draftFiles = Directory.GetFiles(recoveryRoot, "draft-*.txt", SearchOption.AllDirectories);
+if (draftFiles.Length != 1 || File.ReadAllText(draftFiles[0]) != "বাংলা")
+    throw new Exception($"Untitled document was not autosaved for recovery. Files: {draftFiles.Length}; status: {window.FindControl<TextBlock>("StatusText")?.Text}");
+if (tabs.Items.Count != 1)
+    throw new Exception("Cancel unexpectedly closed the document");
+window.KeyTextInput(" ");
+Input("kh");
+Expect("বাংলা খ", "Ambiguous sequence");
+window.KeyPress(Key.Back, RawInputModifiers.None, PhysicalKey.Backspace, null);
+Expect("বাংলা ক", "Backspace reverses composition");
+window.KeyPress(Key.Space, RawInputModifiers.Control, PhysicalKey.Space, " ");
+window.KeyTextInput("a");
+Expect("বাংলা কa", "English mode");
+window.KeyPress(Key.Space, RawInputModifiers.Control, PhysicalKey.Space, " ");
+window.KeyTextInput("+");
+window.KeyTextInput("+");
+Expect("বাংলা কa+", "Literal plus");
+
+editor.Clear();
+editor.Focus();
+Input("kh");
+window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
+if (editor.Text == "খ")
+    throw new Exception("Undo did not change the text");
+window.KeyPress(Key.Y, RawInputModifiers.Control, PhysicalKey.Y, "y");
+Expect("খ", "Redo restores the typed text");
+
+window.KeyPress(Key.N, RawInputModifiers.Control, PhysicalKey.N, "n");
+if (tabs.Items.Count != 2)
+    throw new Exception("New document did not create a tab");
+editor = CurrentEditor();
+Input("bangla");
+Expect("বাংলা", "Second tab typing");
+tabs.SelectedIndex = 0;
+editor = CurrentEditor();
+Expect("খ", "First tab preserves its text");
+window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
+if (editor.Text == "খ")
+    throw new Exception("First tab did not preserve its undo history");
+
+editor.Clear();
+tabs.SelectedIndex = 1;
+editor = CurrentEditor();
+editor.Clear();
+window.Close();
+Directory.Delete(recoveryRoot);
+
+var storeRoot = Path.Combine(Path.GetTempPath(), $"BanglaPad-recovery-{Guid.NewGuid():N}");
+var first = new RecoveryStore(storeRoot);
+var draftId = Guid.NewGuid();
+first.Write(draftId, "বাংলা");
+var second = new RecoveryStore(storeRoot);
+var activeBatches = second.AcquirePrevious();
+if (activeBatches.Count != 0)
+    throw new Exception("Recovery must not take drafts from an active session");
+first.Dispose();
+var recoveredBatches = second.AcquirePrevious();
+if (recoveredBatches.Count != 1 || recoveredBatches[0].Paths.Length != 1)
+    throw new Exception("Previous draft was not found");
+var draftPath = recoveredBatches[0].Paths[0];
+if (File.ReadAllText(draftPath) != "বাংলা")
+    throw new Exception("Recovered draft text differs from the original");
+foreach (var batch in recoveredBatches)
+    batch.Dispose();
+File.Delete(draftPath);
+var oldSession = Path.GetDirectoryName(draftPath)!;
+File.Delete(Path.Combine(oldSession, "owner.lock"));
+Directory.Delete(oldSession);
+second.Dispose();
+Directory.Delete(storeRoot);
+
+var restoreRoot = Path.Combine(Path.GetTempPath(), $"BanglaPad-restore-{Guid.NewGuid():N}");
+var abandoned = new RecoveryStore(restoreRoot);
+abandoned.Write(Guid.NewGuid(), "বাংলা");
+abandoned.Dispose();
+var restoreWindow = new MainWindow(restoreRoot);
+restoreWindow.Show();
+var recoveryDialog = restoreWindow.OwnedWindows.SingleOrDefault()
+                     ?? throw new Exception("Recovery prompt did not appear");
+recoveryDialog.Close(true);
+Dispatcher.UIThread.RunJobs();
+var restoredTabs = restoreWindow.FindControl<TabControl>("Documents")!;
+if (restoredTabs.Items.Count != 2 || ((TextBox)((TabItem)restoredTabs.SelectedItem!).Content!).Text != "বাংলা")
+    throw new Exception("Recovery did not open the draft in a new tab");
+((TextBox)((TabItem)restoredTabs.SelectedItem!).Content!).Clear();
+restoreWindow.Close();
+var abandonedSession = Directory.GetDirectories(restoreRoot).Single();
+File.Delete(Path.Combine(abandonedSession, "owner.lock"));
+Directory.Delete(abandonedSession);
+Directory.Delete(restoreRoot);
+
+var saveRoot = Path.Combine(Path.GetTempPath(), $"BanglaPad-save-{Guid.NewGuid():N}");
+Directory.CreateDirectory(saveRoot);
+var documentPath = Path.Combine(saveRoot, "document.txt");
+File.WriteAllText(documentPath, "original");
+var saveWindow = new MainWindow(Path.Combine(saveRoot, "recovery"));
+saveWindow.Show();
+typeof(MainWindow).GetMethod("AddDocument", BindingFlags.Instance | BindingFlags.NonPublic)!
+    .Invoke(saveWindow, [documentPath, "original", false]);
+var saveTabs = saveWindow.FindControl<TabControl>("Documents")!;
+var saveEditor = (TextBox)((TabItem)saveTabs.SelectedItem!).Content!;
+saveEditor.Text = "changed";
+RunAutosaveDelay();
+if (File.ReadAllText(documentPath) != "changed")
+    throw new Exception("Named document was not autosaved");
+File.WriteAllText(documentPath, "external change");
+saveEditor.Text = "local change";
+RunAutosaveDelay();
+if (File.ReadAllText(documentPath) != "external change" ||
+    !saveWindow.FindControl<TextBlock>("StatusText")!.Text!.Contains("changed outside"))
+    throw new Exception("An external edit was not protected");
+var conflictDrafts = Directory.GetFiles(Path.Combine(saveRoot, "recovery"), "draft-*.txt", SearchOption.AllDirectories);
+if (conflictDrafts.Length != 1 || File.ReadAllText(conflictDrafts[0]) != "local change")
+    throw new Exception("The unsaved conflicting edit was not backed up for recovery");
+saveEditor.Text = "changed";
+saveWindow.Close();
+File.Delete(documentPath);
+Directory.Delete(Path.Combine(saveRoot, "recovery"));
+Directory.Delete(saveRoot);
+Console.WriteLine("Headless editor and recovery checks passed.");

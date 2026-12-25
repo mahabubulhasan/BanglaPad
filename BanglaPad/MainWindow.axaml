@@ -1,0 +1,153 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="BanglaPad.MainWindow"
+        Title="Bangla Pad" Width="1180" Height="780" MinWidth="1000" MinHeight="540"
+        WindowStartupLocation="CenterScreen">
+  <Window.Resources>
+    <ResourceDictionary>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="AppBackground" Color="#F4F6F6" />
+          <SolidColorBrush x:Key="PanelBackground" Color="#FFFFFF" />
+          <SolidColorBrush x:Key="PanelBorder" Color="#E2E9E7" />
+          <SolidColorBrush x:Key="TextPrimary" Color="#172D29" />
+          <SolidColorBrush x:Key="TextMuted" Color="#657C76" />
+          <SolidColorBrush x:Key="AccentWash" Color="#E4F3ED" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="AppBackground" Color="#131B1A" />
+          <SolidColorBrush x:Key="PanelBackground" Color="#1C2926" />
+          <SolidColorBrush x:Key="PanelBorder" Color="#344641" />
+          <SolidColorBrush x:Key="TextPrimary" Color="#EBF4F0" />
+          <SolidColorBrush x:Key="TextMuted" Color="#A5BDB4" />
+          <SolidColorBrush x:Key="AccentWash" Color="#29463A" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Window.Resources>
+  <Window.Styles>
+    <Style Selector="Button.tool">
+      <Setter Property="Padding" Value="14,8" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+    </Style>
+    <Style Selector="TextBox.editor">
+      <Setter Property="AcceptsReturn" Value="True" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Padding" Value="26" />
+      <Setter Property="FontSize" Value="24" />
+      <Setter Property="FontFamily" Value="avares://BanglaPad/Assets/Fonts#Noto Sans Bengali" />
+      <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
+      <Setter Property="PlaceholderText" Value="Start typing something beautiful..." />
+      <Setter Property="VerticalContentAlignment" Value="Stretch" />
+      <Setter Property="ClearSelectionOnLostFocus" Value="False" />
+    </Style>
+  </Window.Styles>
+  <Grid Background="{DynamicResource AppBackground}" RowDefinitions="Auto,Auto,*,Auto">
+    <Border Grid.Row="0" Background="{DynamicResource PanelBackground}"
+            BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="24,16">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+        <Border Background="#176F53" CornerRadius="12" Width="48" Height="48">
+          <TextBlock Text="অ" FontFamily="avares://BanglaPad/Assets/Fonts#Noto Sans Bengali"
+                     FontSize="26" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+          <TextBlock Text="Bangla Pad" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" />
+          <TextBlock Text="A little space for your words." Classes="muted" FontSize="12" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Classes="tool" Content="New" Click="New_Click" ToolTip.Tip="New document (Ctrl+N)" />
+          <Button Classes="tool" Content="Open" Click="Open_Click" ToolTip.Tip="Open a text file (Ctrl+O)" />
+          <Button Classes="tool" Content="Close tab" Click="CloseTab_Click" ToolTip.Tip="Close tab (Ctrl+W)" />
+          <Button Classes="tool" Content="Save as" Click="SaveAs_Click" ToolTip.Tip="Save a copy (Ctrl+Shift+S)" />
+          <Button Classes="tool" Content="Save" Click="Save_Click" Background="#176F53" Foreground="White"
+                  ToolTip.Tip="Save document (Ctrl+S)" />
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Grid Grid.Row="1" Margin="26,20,26,12" ColumnDefinitions="*,Auto" ColumnSpacing="16">
+      <StackPanel Spacing="4">
+        <TextBlock x:Name="DocumentTitle" Text="Untitled" Foreground="{DynamicResource TextPrimary}"
+                   FontWeight="SemiBold" FontSize="18" />
+        <TextBlock x:Name="DocumentSubtitle" Text="A fresh page, just for you" Classes="muted" FontSize="12" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+        <Button x:Name="ModeButton" Classes="tool" Content="বাংলা  ·  Phonetic" Click="Mode_Click"
+                Background="{DynamicResource AccentWash}" Foreground="{DynamicResource TextPrimary}"
+                ToolTip.Tip="Switch Bangla / English (Ctrl+Space)" />
+        <Button x:Name="DigitsButton" Classes="tool" Content="123" Click="Digits_Click"
+                ToolTip.Tip="Switch English / Bangla digits" />
+        <ComboBox x:Name="FontChoice" SelectedIndex="0" SelectionChanged="FontChoice_SelectionChanged"
+                  ToolTip.Tip="Choose editor font">
+          <ComboBoxItem Content="Noto Sans Bengali" />
+          <ComboBoxItem Content="System font" />
+        </ComboBox>
+        <Button Classes="tool" Content="A−" Click="FontSmaller_Click" ToolTip.Tip="Smaller text" />
+        <Button Classes="tool" Content="A+" Click="FontLarger_Click" ToolTip.Tip="Larger text" />
+        <Button Classes="tool" Content="Find" Click="Find_Click" ToolTip.Tip="Find text (Ctrl+F)" />
+      </StackPanel>
+    </Grid>
+    <Grid Grid.Row="2" Margin="26,0,26,16" ColumnDefinitions="*,260" ColumnSpacing="16">
+      <Border Background="{DynamicResource PanelBackground}" BorderBrush="{DynamicResource PanelBorder}"
+              BorderThickness="1" CornerRadius="14">
+        <Grid RowDefinitions="Auto,*">
+          <Border x:Name="FindPanel" IsVisible="False" BorderBrush="{DynamicResource PanelBorder}"
+                  BorderThickness="0,0,0,1" Padding="14">
+            <Grid ColumnDefinitions="*,*,Auto,Auto,Auto" ColumnSpacing="8">
+              <TextBox x:Name="FindBox" PlaceholderText="Find text" />
+              <TextBox x:Name="ReplaceBox" Grid.Column="1" PlaceholderText="Replace with" />
+              <Button Grid.Column="2" Content="Next" Click="FindNext_Click" />
+              <Button Grid.Column="3" Content="Replace" Click="Replace_Click" />
+              <Button Grid.Column="4" Content="Close" Click="CloseFind_Click" />
+            </Grid>
+          </Border>
+          <TabControl x:Name="Documents" Grid.Row="1" SelectionChanged="Documents_SelectionChanged"
+                      Background="Transparent" BorderThickness="0" />
+        </Grid>
+      </Border>
+      <Border Grid.Column="1" Background="{DynamicResource PanelBackground}"
+              BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1" CornerRadius="14" Padding="20">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Spacing="14">
+            <Border Background="{DynamicResource AccentWash}" CornerRadius="8" Padding="10,6"
+                    HorizontalAlignment="Left">
+              <TextBlock Text="QUICK GUIDE" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" />
+            </Border>
+            <TextBlock Text="Write as you speak" FontSize="17" FontWeight="Bold"
+                       Foreground="{DynamicResource TextPrimary}" />
+            <TextBlock Text="Type in English letters and watch them become Bangla."
+                       TextWrapping="Wrap" Classes="muted" />
+            <Border BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" />
+            <TextBlock Text="bangla   →   বাংলা" FontSize="16"
+                       FontFamily="avares://BanglaPad/Assets/Fonts#Noto Sans Bengali" />
+            <TextBlock Text="Amar      →   আমার" FontSize="16"
+                       FontFamily="avares://BanglaPad/Assets/Fonts#Noto Sans Bengali" />
+            <TextBlock Text="kh            →   খ" FontSize="16"
+                       FontFamily="avares://BanglaPad/Assets/Fonts#Noto Sans Bengali" />
+            <TextBlock Text="k+S          →   ক্ষ" FontSize="16"
+                       FontFamily="avares://BanglaPad/Assets/Fonts#Noto Sans Bengali" />
+            <Border BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" />
+            <TextBlock Text="A few handy tips" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+            <TextBlock Text="Capital letters matter. Use + to join characters, and ++ for a literal plus."
+                       TextWrapping="Wrap" Classes="muted" FontSize="12" />
+            <TextBlock Text="Ctrl + Space switches typing mode. Paste keeps your text unchanged."
+                       TextWrapping="Wrap" Classes="muted" FontSize="12" />
+            <Button x:Name="GuideButton" Content="Full keyboard guide" Click="Guide_Click" HorizontalAlignment="Left" />
+          </StackPanel>
+        </ScrollViewer>
+      </Border>
+    </Grid>
+    <Border Grid.Row="3" Background="{DynamicResource PanelBackground}"
+            BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,1,0,0" Padding="26,10">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock x:Name="StatusText" Text="Ready to write" Classes="muted" FontSize="12" />
+        <TextBlock x:Name="CountText" Grid.Column="1" Text="0 characters" Classes="muted" FontSize="12" />
+      </Grid>
+    </Border>
+  </Grid>
+</Window>
