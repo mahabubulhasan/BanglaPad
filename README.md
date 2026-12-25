@@ -4,19 +4,33 @@ An early Windows-first writing pad built with Avalonia 12 and .NET 11. It conver
 [published Bangla Pad layout](https://uzzal.wordpress.com/2012/02/17/bangla-pad-updated/)
 as you type. The standalone app does not install a system-wide input method.
 
-## Run and publish
+## Run
 
-With the .NET 11 SDK installed:
+With the .NET 11 SDK installed, run:
 
 ```powershell
 dotnet run --project .\BanglaPad\BanglaPad.csproj
-dotnet publish .\BanglaPad\BanglaPad.csproj -c Release -r win-x64
 ```
 
-The second command produces a self-contained Native AOT build in
-`BanglaPad\bin\Release\net11.0\win-x64\publish`. It requires the Windows Native
-AOT build prerequisites, including the Visual C++ toolchain. Distribute the
-entire publish directory; the native graphics libraries are separate files.
+## Publish for Windows
+
+Install the [.NET Native AOT prerequisites for Windows](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/#prerequisites),
+including the Visual C++ toolchain, then run:
+
+```powershell
+dotnet publish .\BanglaPad\BanglaPad.csproj -c Release -r win-x64 --self-contained true -p:PublishAot=true
+```
+
+The output is in `BanglaPad\bin\Release\net11.0\win-x64\publish`. The application
+does not require .NET to be installed on the target machine. Distribute the
+entire publish directory: `BanglaPad.exe` also needs the native graphics DLLs,
+including `libSkiaSharp.dll`, `libHarfBuzzSharp.dll`, and `av_libglesv2.dll`.
+
+**A standalone single executable is not currently supported by this project.**
+Native AOT's `PublishSingleFile` and `IncludeNativeLibrariesForSelfExtract`
+settings do not bundle these native libraries. Producing one executable would
+require additional project changes to
+[statically link the native libraries](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/interop#linking).
 
 ## Current functionality
 
