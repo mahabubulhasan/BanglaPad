@@ -21,6 +21,8 @@ var window = new MainWindow(recoveryRoot);
 if (Environment.GetEnvironmentVariable("BANGLAPAD_HEADLESS_DARK") == "1")
     window.RequestedThemeVariant = ThemeVariant.Dark;
 window.Show();
+if (window.Icon is null)
+    throw new Exception("Main window icon was not loaded");
 if (screenshotPath is not null)
 {
     using var frame = window.CaptureRenderedFrame() ?? throw new Exception("Could not render the window");
@@ -40,6 +42,8 @@ if (editor.Padding.Left < 16 || editor.Padding.Right < 16 || !string.IsNullOrEmp
     throw new Exception("Editor padding or placeholder is incorrect");
 window.FindControl<Button>("GuideButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 var guide = window.OwnedWindows.SingleOrDefault() ?? throw new Exception("Keyboard guide did not open");
+if (guide.Icon is null)
+    throw new Exception("Dialog window icon was not loaded");
 var guideContent = (StackPanel)((ScrollViewer)guide.Content!).Content!;
 if (!guideContent.Children.OfType<TextBlock>().Any(item => item.Text?.Contains("kh / K → খ") == true))
     throw new Exception("Keyboard guide did not show the mapping");

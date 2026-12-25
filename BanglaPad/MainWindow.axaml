@@ -79,9 +79,8 @@
             BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="12,6">
       <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-          <Border Background="#1F7A53" CornerRadius="6" Width="28" Height="28">
-            <TextBlock Text="অ" FontFamily="avares://BanglaPad/Assets/Fonts#Noto Sans Bengali"
-                       FontSize="17" Foreground="#AEFFD1" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <Border CornerRadius="6" Width="28" Height="28" ClipToBounds="True">
+            <Image Source="avares://BanglaPad/Assets/BanglaPad.png" />
           </Border>
           <TextBlock Text="Bangla Pad" FontWeight="SemiBold" FontSize="13"
                      Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />

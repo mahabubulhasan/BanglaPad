@@ -4,5 +4,8 @@
              RequestedThemeVariant="Default">
   <Application.Styles>
     <Fluent2Theme />
+    <Style Selector=":is(Window)">
+      <Setter Property="Icon" Value="avares://BanglaPad/Assets/BanglaPad.ico" />
+    </Style>
   </Application.Styles>
 </Application>
