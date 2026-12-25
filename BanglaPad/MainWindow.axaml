@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="BanglaPad.MainWindow"
-        Title="Bangla Pad" Width="1280" Height="900" MinWidth="1000" MinHeight="540"
+        Title="Bangla Pad" Width="600" Height="400" MinWidth="600" MinHeight="400"
         WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <ResourceDictionary>
@@ -77,7 +77,7 @@
   <Grid Background="{DynamicResource AppBackground}" RowDefinitions="Auto,Auto,Auto,*,Auto">
     <Border Grid.Row="0" Background="{DynamicResource PanelBackground}"
             BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="12,6">
-      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12">
         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <Border CornerRadius="6" Width="28" Height="28" ClipToBounds="True">
             <Image Source="avares://BanglaPad/Assets/BanglaPad.png" />
@@ -94,7 +94,8 @@
                     ToolTip.Tip="Close current tab (Ctrl+W)" AutomationProperties.Name="Close current tab" />
           </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6"
+                    HorizontalAlignment="Right" VerticalAlignment="Center">
           <Button x:Name="RenameButton" Classes="header" Content="Rename" Click="Rename_Click"
                   ToolTip.Tip="Rename document (F2)" />
           <Button Classes="header" Content="Open" Click="Open_Click" ToolTip.Tip="Open file (Ctrl+O)" />
@@ -104,34 +105,30 @@
         </StackPanel>
       </Grid>
     </Border>
-    <Border Grid.Row="1" Background="{DynamicResource ToolbarBackground}"
+    <Border x:Name="Toolbar" Grid.Row="1" Background="{DynamicResource ToolbarBackground}"
             BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="16,8">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
-        <StackPanel Orientation="Horizontal" Spacing="8">
+      <WrapPanel>
           <Button x:Name="ModeButton" Classes="tool" Content="বাংলা  ·  Phonetic" Click="Mode_Click"
-                  Background="{DynamicResource AccentWash}" CornerRadius="20"
+                  Background="{DynamicResource AccentWash}" CornerRadius="20" Margin="0,0,8,4"
                   ToolTip.Tip="Switch Bangla / English (Ctrl+Space)" />
-          <Button x:Name="DigitsButton" Classes="tool" Content="123  Numerals" Click="Digits_Click"
+          <Button x:Name="DigitsButton" Classes="tool" Content="123  Numerals" Click="Digits_Click" Margin="0,0,8,4"
                   ToolTip.Tip="Switch English / Bangla digits" />
-        </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
           <ComboBox x:Name="FontChoice" SelectedIndex="0" SelectionChanged="FontChoice_SelectionChanged"
-                    ToolTip.Tip="Choose editor font" MinWidth="155">
+                    ToolTip.Tip="Choose editor font" MinWidth="155" Margin="0,0,8,4">
             <ComboBoxItem Content="Noto Sans Bengali" />
             <ComboBoxItem Content="System font" />
           </ComboBox>
-          <Border Background="{DynamicResource ControlBackground}" CornerRadius="6" Padding="4,0">
+          <Border Background="{DynamicResource ControlBackground}" CornerRadius="6" Padding="4,0" Margin="0,0,8,4">
             <StackPanel Orientation="Horizontal" Spacing="2">
               <Button x:Name="FontSmaller" Classes="header" Content="−" Click="FontSmaller_Click" ToolTip.Tip="Smaller text" AutomationProperties.Name="Smaller text" />
               <TextBlock x:Name="FontSizeText" Text="18 px" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource TextPrimary}" />
               <Button x:Name="FontLarger" Classes="header" Content="+" Click="FontLarger_Click" ToolTip.Tip="Larger text" AutomationProperties.Name="Larger text" />
             </StackPanel>
           </Border>
-          <Button Classes="tool" Content="Find" Click="Find_Click" ToolTip.Tip="Find text (Ctrl+F)" />
-          <Button x:Name="GuideToggle" Classes="tool" Content="☰  Guide" Click="GuideToggle_Click"
+          <Button Classes="tool" Content="Find" Click="Find_Click" ToolTip.Tip="Find text (Ctrl+F)" Margin="0,0,8,4" />
+          <Button x:Name="GuideToggle" Classes="tool" Content="☰  Guide" Click="GuideToggle_Click" Margin="0,0,0,4"
                   ToolTip.Tip="Show or hide quick guide" />
-        </StackPanel>
-      </Grid>
+      </WrapPanel>
     </Border>
     <Border x:Name="FindPanel" Grid.Row="2" IsVisible="False" Background="{DynamicResource SidebarBackground}"
             BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="16,8">

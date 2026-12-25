@@ -52,6 +52,7 @@ For an unsaved document, the name is used as the suggested file name when saving
 if it has no extension, `.txt` is suggested. The name is not retained in a
 recovery draft until the document has been saved.
 The writing area fills the available width; collapse the quick guide for more space.
+The app starts at 600 by 400 device-independent pixels and can be resized larger.
 
 Typing is case-sensitive. `+` joins characters and `++` inserts a literal plus.
 Backspace reverses the most recently typed phonetic key while the current

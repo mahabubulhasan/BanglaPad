@@ -4,9 +4,11 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using BanglaPad;
 using System.Reflection;
 
@@ -23,6 +25,19 @@ if (Environment.GetEnvironmentVariable("BANGLAPAD_HEADLESS_DARK") == "1")
 window.Show();
 if (window.Icon is null)
     throw new Exception("Main window icon was not loaded");
+window.UpdateLayout();
+if (window.ClientSize.Width != 600 || window.ClientSize.Height != 400 ||
+    window.MinWidth != 600 || window.MinHeight != 400)
+    throw new Exception($"Unexpected startup window size: {window.ClientSize}");
+var toolbar = window.FindControl<Border>("Toolbar")!;
+foreach (var button in toolbar.GetVisualDescendants().OfType<Button>())
+{
+    var position = button.TranslatePoint(default, toolbar);
+    if (position is null || position.Value.X < 0 ||
+        position.Value.X + button.Bounds.Width > toolbar.Bounds.Width + 0.1 ||
+        position.Value.Y + button.Bounds.Height > toolbar.Bounds.Height + 0.1)
+        throw new Exception($"Toolbar button '{button.Content}' is clipped: position {position}, bounds {button.Bounds}, toolbar {toolbar.Bounds}");
+}
 if (screenshotPath is not null)
 {
     using var frame = window.CaptureRenderedFrame() ?? throw new Exception("Could not render the window");
@@ -74,6 +89,12 @@ void ConfirmRename(Window dialog, string name)
 }
 
 var untitledRename = OpenRename(window);
+foreach (var button in ((StackPanel)((StackPanel)untitledRename.Content!).Children.Last()).Children.OfType<Button>())
+{
+    if (button.HorizontalContentAlignment != HorizontalAlignment.Center ||
+        button.VerticalContentAlignment != VerticalAlignment.Center)
+        throw new Exception($"Dialog button '{button.Content}' is not centered");
+}
 untitledRename.KeyTextInput("My notes");
 if (RenameControls(untitledRename).Name.Text != "My notes")
     throw new Exception("Rename input was transliterated or did not replace the selection");
@@ -157,6 +178,12 @@ if (editor.FontSize != 20 || window.FindControl<TextBlock>("FontSizeText")!.Text
 window.KeyPress(Key.W, RawInputModifiers.Control, PhysicalKey.W, "w");
 var closePrompt = window.OwnedWindows.SingleOrDefault()
                   ?? throw new Exception("Closing a dirty tab did not prompt");
+foreach (var button in ((StackPanel)((StackPanel)closePrompt.Content!).Children.Last()).Children.OfType<Button>())
+{
+    if (button.HorizontalContentAlignment != HorizontalAlignment.Center ||
+        button.VerticalContentAlignment != VerticalAlignment.Center)
+        throw new Exception($"Confirmation button '{button.Content}' is not centered");
+}
 closePrompt.Close(ConfirmChoice.Cancel);
 void RunAutosaveDelay()
 {
