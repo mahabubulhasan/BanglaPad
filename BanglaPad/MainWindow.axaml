@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="BanglaPad.MainWindow"
-        Title="Bangla Pad" Width="600" Height="400" MinWidth="600" MinHeight="400"
+        Title="Bangla Pad" Width="800" Height="550" MinWidth="600" MinHeight="400"
         WindowStartupLocation="CenterScreen">
   <Window.Resources>
     <ResourceDictionary>
@@ -75,17 +75,18 @@
     </Style>
   </Window.Styles>
   <Grid Background="{DynamicResource AppBackground}" RowDefinitions="Auto,Auto,Auto,*,Auto">
-    <Border Grid.Row="0" Background="{DynamicResource PanelBackground}"
+    <Border x:Name="Header" Grid.Row="0" Background="{DynamicResource PanelBackground}"
             BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="12,6">
-      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12">
-        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+        <StackPanel x:Name="AppTitle" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
           <Border CornerRadius="6" Width="28" Height="28" ClipToBounds="True">
             <Image Source="avares://BanglaPad/Assets/BanglaPad.png" />
           </Border>
           <TextBlock Text="Bangla Pad" FontWeight="SemiBold" FontSize="13"
                      Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
         </StackPanel>
-        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <ScrollViewer x:Name="TabScroller" Grid.Column="1" VerticalAlignment="Center"
+                      HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
           <StackPanel Orientation="Horizontal" Spacing="4">
             <StackPanel x:Name="TabHeaders" Orientation="Horizontal" Spacing="4" />
             <Button Classes="header" Content="+" Click="New_Click"
@@ -94,8 +95,8 @@
                     ToolTip.Tip="Close current tab (Ctrl+W)" AutomationProperties.Name="Close current tab" />
           </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="6"
-                    HorizontalAlignment="Right" VerticalAlignment="Center">
+        <StackPanel x:Name="FileActions" Grid.Column="2" Orientation="Horizontal" Spacing="6"
+                    VerticalAlignment="Center">
           <Button x:Name="RenameButton" Classes="header" Content="Rename" Click="Rename_Click"
                   ToolTip.Tip="Rename document (F2)" />
           <Button Classes="header" Content="Open" Click="Open_Click" ToolTip.Tip="Open file (Ctrl+O)" />
@@ -107,12 +108,15 @@
     </Border>
     <Border x:Name="Toolbar" Grid.Row="1" Background="{DynamicResource ToolbarBackground}"
             BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="16,8">
-      <WrapPanel>
+      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+        <StackPanel x:Name="InputActions" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
           <Button x:Name="ModeButton" Classes="tool" Content="বাংলা  ·  Phonetic" Click="Mode_Click"
-                  Background="{DynamicResource AccentWash}" CornerRadius="20" Margin="0,0,8,4"
+                  Background="{DynamicResource AccentWash}" CornerRadius="20"
                   ToolTip.Tip="Switch Bangla / English (Ctrl+Space)" />
-          <Button x:Name="DigitsButton" Classes="tool" Content="123  Numerals" Click="Digits_Click" Margin="0,0,8,4"
+          <Button x:Name="DigitsButton" Classes="tool" Content="123  Numerals" Click="Digits_Click"
                   ToolTip.Tip="Switch English / Bangla digits" />
+        </StackPanel>
+        <WrapPanel x:Name="EditorActions" Grid.Column="1" HorizontalAlignment="Right">
           <ComboBox x:Name="FontChoice" SelectedIndex="0" SelectionChanged="FontChoice_SelectionChanged"
                     ToolTip.Tip="Choose editor font" MinWidth="155" Margin="0,0,8,4">
             <ComboBoxItem Content="Noto Sans Bengali" />
@@ -127,8 +131,9 @@
           </Border>
           <Button Classes="tool" Content="Find" Click="Find_Click" ToolTip.Tip="Find text (Ctrl+F)" Margin="0,0,8,4" />
           <Button x:Name="GuideToggle" Classes="tool" Content="☰  Guide" Click="GuideToggle_Click" Margin="0,0,0,4"
-                  ToolTip.Tip="Show or hide quick guide" />
-      </WrapPanel>
+                  ToolTip.Tip="Show quick guide" />
+        </WrapPanel>
+      </Grid>
     </Border>
     <Border x:Name="FindPanel" Grid.Row="2" IsVisible="False" Background="{DynamicResource SidebarBackground}"
             BorderBrush="{DynamicResource PanelBorder}" BorderThickness="0,0,0,1" Padding="16,8">
@@ -152,7 +157,7 @@
           </ControlTemplate>
         </TabControl.Template>
       </TabControl>
-      <Border x:Name="GuideSidebar" Grid.Column="1" Width="300" Background="{DynamicResource SidebarBackground}"
+      <Border x:Name="GuideSidebar" Grid.Column="1" Width="300" IsVisible="False" Background="{DynamicResource SidebarBackground}"
               BorderBrush="{DynamicResource PanelBorder}" BorderThickness="1,0,0,0" Padding="24">
         <ScrollViewer VerticalScrollBarVisibility="Auto">
           <StackPanel Spacing="16">

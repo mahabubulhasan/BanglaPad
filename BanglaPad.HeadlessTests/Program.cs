@@ -26,18 +26,50 @@ window.Show();
 if (window.Icon is null)
     throw new Exception("Main window icon was not loaded");
 window.UpdateLayout();
-if (window.ClientSize.Width != 600 || window.ClientSize.Height != 400 ||
+if (window.ClientSize.Width != 800 || window.ClientSize.Height != 550 ||
     window.MinWidth != 600 || window.MinHeight != 400)
     throw new Exception($"Unexpected startup window size: {window.ClientSize}");
 var toolbar = window.FindControl<Border>("Toolbar")!;
-foreach (var button in toolbar.GetVisualDescendants().OfType<Button>())
+var header = window.FindControl<Border>("Header")!;
+var appTitle = window.FindControl<StackPanel>("AppTitle")!;
+var tabScroller = window.FindControl<ScrollViewer>("TabScroller")!;
+var fileActions = window.FindControl<StackPanel>("FileActions")!;
+var inputActions = window.FindControl<StackPanel>("InputActions")!;
+var editorActions = window.FindControl<WrapPanel>("EditorActions")!;
+Point Position(Control control, Visual ancestor) =>
+    control.TranslatePoint(default, ancestor) ?? throw new Exception($"Cannot locate {control.Name}");
+double CenterY(Control control, Visual ancestor) => Position(control, ancestor).Y + control.Bounds.Height / 2;
+if (Math.Abs(CenterY(appTitle, header) - CenterY(fileActions, header)) > 1 ||
+    Math.Abs(CenterY(tabScroller, header) - CenterY(fileActions, header)) > 1)
+    throw new Exception("App title, document tabs and file actions are not on the same row");
+if (Math.Abs(Position(inputActions, toolbar).X - toolbar.Padding.Left) > 0.1 ||
+    Math.Abs(Position(editorActions, toolbar).X + editorActions.Bounds.Width -
+             (toolbar.Bounds.Width - toolbar.Padding.Right)) > 0.1 ||
+    Math.Abs(CenterY(inputActions, toolbar) - CenterY(window.FindControl<ComboBox>("FontChoice")!, toolbar)) > 3)
+    throw new Exception("Toolbar groups are not aligned at startup");
+
+void CheckToolbarFits()
 {
-    var position = button.TranslatePoint(default, toolbar);
-    if (position is null || position.Value.X < 0 ||
-        position.Value.X + button.Bounds.Width > toolbar.Bounds.Width + 0.1 ||
-        position.Value.Y + button.Bounds.Height > toolbar.Bounds.Height + 0.1)
-        throw new Exception($"Toolbar button '{button.Content}' is clipped: position {position}, bounds {button.Bounds}, toolbar {toolbar.Bounds}");
+    foreach (var button in toolbar.GetVisualDescendants().OfType<Button>())
+    {
+        var position = button.TranslatePoint(default, toolbar);
+        if (position is null || position.Value.X < 0 ||
+            position.Value.X + button.Bounds.Width > toolbar.Bounds.Width + 0.1 ||
+            position.Value.Y + button.Bounds.Height > toolbar.Bounds.Height + 0.1)
+            throw new Exception($"Toolbar button '{button.Content}' is clipped: position {position}, bounds {button.Bounds}, toolbar {toolbar.Bounds}");
+    }
 }
+CheckToolbarFits();
+window.Width = 600;
+window.UpdateLayout();
+CheckToolbarFits();
+if (Math.Abs(Position(editorActions, toolbar).X + editorActions.Bounds.Width -
+             (toolbar.Bounds.Width - toolbar.Padding.Right)) > 0.1 ||
+    Position(editorActions, toolbar).X < Position(inputActions, toolbar).X + inputActions.Bounds.Width ||
+    editorActions.Bounds.Height <= window.FindControl<ComboBox>("FontChoice")!.Bounds.Height + 4)
+    throw new Exception("Toolbar actions did not wrap on the right at the minimum width");
+window.Width = 800;
+window.UpdateLayout();
 if (screenshotPath is not null)
 {
     using var frame = window.CaptureRenderedFrame() ?? throw new Exception("Could not render the window");
@@ -55,6 +87,13 @@ string CurrentTabTitle(MainWindow owner)
 var editor = CurrentEditor();
 if (editor.Padding.Left < 16 || editor.Padding.Right < 16 || !string.IsNullOrEmpty(editor.PlaceholderText))
     throw new Exception("Editor padding or placeholder is incorrect");
+var guideToggle = window.FindControl<Button>("GuideToggle")!;
+var guideSidebar = window.FindControl<Border>("GuideSidebar")!;
+if (guideSidebar.IsVisible)
+    throw new Exception("Quick guide should be hidden at startup");
+guideToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+if (!guideSidebar.IsVisible)
+    throw new Exception("Quick guide did not open");
 window.FindControl<Button>("GuideButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 var guide = window.OwnedWindows.SingleOrDefault() ?? throw new Exception("Keyboard guide did not open");
 if (guide.Icon is null)
@@ -150,8 +189,6 @@ Expect("বাংলা", "Live typing");
 Dispatcher.UIThread.RunJobs();
 if (window.FindControl<TextBlock>("CountText")!.Text != "1 word · 5 characters")
     throw new Exception("Document statistics did not update");
-var guideToggle = window.FindControl<Button>("GuideToggle")!;
-var guideSidebar = window.FindControl<Border>("GuideSidebar")!;
 window.UpdateLayout();
 var editorArea = (Grid)tabs.Parent!;
 var widthWithGuide = tabs.Bounds.Width;
