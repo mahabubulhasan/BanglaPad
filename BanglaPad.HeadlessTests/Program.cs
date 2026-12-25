@@ -4,15 +4,28 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using BanglaPad;
 using System.Reflection;
 
-AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions()).SetupWithoutStarting();
+var screenshotPath = Environment.GetEnvironmentVariable("BANGLAPAD_HEADLESS_SCREENSHOT");
+var builder = AppBuilder.Configure<App>();
+if (screenshotPath is not null)
+    builder = builder.UseSkia();
+builder.UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = screenshotPath is null }).SetupWithoutStarting();
 
 var recoveryRoot = Path.Combine(Path.GetTempPath(), $"BanglaPad-headless-{Guid.NewGuid():N}");
 var window = new MainWindow(recoveryRoot);
+if (Environment.GetEnvironmentVariable("BANGLAPAD_HEADLESS_DARK") == "1")
+    window.RequestedThemeVariant = ThemeVariant.Dark;
 window.Show();
+if (screenshotPath is not null)
+{
+    using var frame = window.CaptureRenderedFrame() ?? throw new Exception("Could not render the window");
+    frame.Save(screenshotPath, new PngBitmapEncoderOptions());
+}
 var tabs = window.FindControl<TabControl>("Documents") ?? throw new Exception("Document tabs not found");
 TextBox CurrentEditor() => ((TabItem)tabs.SelectedItem!).Content as TextBox
                            ?? throw new Exception("Editor not found");
@@ -52,6 +65,20 @@ void Expect(string expected, string scenario)
 
 Input("bangla");
 Expect("বাংলা", "Live typing");
+Dispatcher.UIThread.RunJobs();
+if (window.FindControl<TextBlock>("CountText")!.Text != "1 word · 5 characters")
+    throw new Exception("Document statistics did not update");
+var guideToggle = window.FindControl<Button>("GuideToggle")!;
+var guideSidebar = window.FindControl<Border>("GuideSidebar")!;
+guideToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+if (guideSidebar.IsVisible)
+    throw new Exception("Quick guide did not collapse");
+guideToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+if (!guideSidebar.IsVisible)
+    throw new Exception("Quick guide did not reopen");
+window.FindControl<Button>("FontLarger")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+if (editor.FontSize != 20 || window.FindControl<TextBlock>("FontSizeText")!.Text != "20 px")
+    throw new Exception("Font size stepper did not update");
 window.KeyPress(Key.W, RawInputModifiers.Control, PhysicalKey.W, "w");
 var closePrompt = window.OwnedWindows.SingleOrDefault()
                   ?? throw new Exception("Closing a dirty tab did not prompt");
@@ -97,9 +124,15 @@ if (tabs.Items.Count != 2)
 editor = CurrentEditor();
 Input("bangla");
 Expect("বাংলা", "Second tab typing");
-tabs.SelectedIndex = 0;
+var headers = window.FindControl<StackPanel>("TabHeaders")!;
+if (headers.Children.Count != 2)
+    throw new Exception("Document headers did not follow new tabs");
+((Button)headers.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 editor = CurrentEditor();
 Expect("খ", "First tab preserves its text");
+if (!((Button)headers.Children[0]).Classes.Contains("selected") ||
+    ((Button)headers.Children[1]).Classes.Contains("selected"))
+    throw new Exception("Selected document header did not update");
 window.KeyPress(Key.Z, RawInputModifiers.Control, PhysicalKey.Z, "z");
 if (editor.Text == "খ")
     throw new Exception("First tab did not preserve its undo history");

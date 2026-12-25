@@ -29,6 +29,9 @@ copy; use Save as to preserve your changes. Untitled documents are saved as loca
 after two seconds of inactivity; after an unexpected exit, the app offers to
 restore them. Drafts are stored in the user's local application data directory.
 The full keyboard guide is available inside the app without an internet connection.
+Use the Guide button to collapse or reopen the quick reference. Document tabs
+appear in the top bar; the document heading displays the file name and is not
+an editable file-renaming control.
 
 Typing is case-sensitive. `+` joins characters and `++` inserts a literal plus.
 Backspace reverses the most recently typed phonetic key while the current

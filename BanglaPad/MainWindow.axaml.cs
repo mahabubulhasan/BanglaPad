@@ -28,6 +28,7 @@ public partial class MainWindow : Window
     {
         public required TextBox Editor { get; init; }
         public required TabItem Tab { get; init; }
+        public required Button Header { get; init; }
         public DispatcherTimer Timer { get; } = new() { Interval = TimeSpan.FromSeconds(2) };
         public string? Path { get; set; }
         public string SavedText { get; set; } = "";
@@ -72,11 +73,22 @@ public partial class MainWindow : Window
         editor.AddHandler(TextInputEvent, Editor_TextInput, RoutingStrategies.Tunnel);
         editor.AddHandler(KeyDownEvent, Editor_KeyDown, RoutingStrategies.Tunnel);
         editor.TextChanged += Editor_TextChanged;
-        var tab = new TabItem { Content = editor };
-        var document = new Document { Editor = editor, Tab = tab, Path = path, SavedText = recovered ? "" : text };
+        var tab = new TabItem { Content = editor, Focusable = false, IsHitTestVisible = false };
+        var header = new Button();
+        header.Classes.Add("document-tab");
+        var document = new Document
+        {
+            Editor = editor, Tab = tab, Header = header, Path = path, SavedText = recovered ? "" : text
+        };
+        header.Click += (_, _) =>
+        {
+            Documents.SelectedItem = document.Tab;
+            document.Editor.Focus();
+        };
         document.Timer.Tick += (_, _) => AutosaveDocument(document);
         _documents.Add(document);
-        tab.Header = path is null ? "Untitled" : Path.GetFileName(path);
+        UpdateTab(document);
+        TabHeaders.Children.Add(header);
         Documents.Items.Add(tab);
         Documents.SelectedItem = tab;
         SelectDocument(document);
@@ -91,6 +103,8 @@ public partial class MainWindow : Window
         _document = document;
         ResetComposition();
         FontChoice_SelectionChanged(null, null!);
+        foreach (var item in _documents)
+            item.Header.Classes.Set("selected", ReferenceEquals(item, document));
         UpdateDocumentDisplay();
         document.Editor.Focus();
     }
@@ -198,8 +212,11 @@ public partial class MainWindow : Window
 
     private static void UpdateTab(Document document)
     {
-        document.Tab.Header = (document.Path is null ? "Untitled" : Path.GetFileName(document.Path))
-                              + (document.IsDirty ? " •" : "");
+        var title = (document.Path is null ? "Untitled" : Path.GetFileName(document.Path))
+                    + (document.IsDirty ? " •" : "");
+        document.Tab.Header = title;
+        document.Header.Content = title;
+        ToolTip.SetTip(document.Header, document.Path ?? "Untitled document");
     }
 
     private void UpdateDocumentDisplay()
@@ -207,8 +224,12 @@ public partial class MainWindow : Window
         UpdateTab(_document!);
         var name = _path is null ? "Untitled" : Path.GetFileName(_path);
         DocumentTitle.Text = name + (IsDirty ? " •" : "");
-        DocumentSubtitle.Text = _path ?? "A fresh page, just for you";
-        CountText.Text = $"{(Editor.Text ?? "").Length:N0} characters";
+        DocumentSubtitle.Text = $"{_path ?? "Untitled document"} · {(_banglaMode ? "Bangla phonetic" : "English")}";
+        var text = Editor.Text ?? "";
+        var words = text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+        CountText.Text = $"{words:N0} {(words == 1 ? "word" : "words")} · " +
+                         $"{text.Length:N0} {(text.Length == 1 ? "character" : "characters")}";
+        FontSizeText.Text = $"{Editor.FontSize:0} px";
         Title = $"{name}{(IsDirty ? " *" : "")} — Bangla Pad";
     }
 
@@ -410,6 +431,7 @@ public partial class MainWindow : Window
         document.Timer.Stop();
         ClearRecovery(document);
         _documents.Remove(document);
+        TabHeaders.Children.Remove(document.Header);
         Documents.Items.Remove(document.Tab);
         if (_documents.Count == 0)
             _document = null;
@@ -493,19 +515,29 @@ public partial class MainWindow : Window
         ResetComposition();
         ModeButton.Content = _banglaMode ? "বাংলা  ·  Phonetic" : "English  ·  Direct";
         StatusText.Text = _banglaMode ? "Bangla phonetic typing" : "English typing";
+        UpdateDocumentDisplay();
         Editor.Focus();
     }
 
     private void Digits_Click(object? sender, RoutedEventArgs e)
     {
         _banglaDigits = !_banglaDigits;
-        DigitsButton.Content = _banglaDigits ? "১২৩" : "123";
+        DigitsButton.Content = _banglaDigits ? "১২৩  Numerals" : "123  Numerals";
         StatusText.Text = _banglaDigits ? "Bangla digits enabled in Bangla mode" : "English digits enabled";
         Editor.Focus();
     }
 
-    private void FontSmaller_Click(object? sender, RoutedEventArgs e) => Editor.FontSize = Math.Max(12, Editor.FontSize - 2);
-    private void FontLarger_Click(object? sender, RoutedEventArgs e) => Editor.FontSize = Math.Min(64, Editor.FontSize + 2);
+    private void FontSmaller_Click(object? sender, RoutedEventArgs e)
+    {
+        Editor.FontSize = Math.Max(12, Editor.FontSize - 2);
+        FontSizeText.Text = $"{Editor.FontSize:0} px";
+    }
+
+    private void FontLarger_Click(object? sender, RoutedEventArgs e)
+    {
+        Editor.FontSize = Math.Min(64, Editor.FontSize + 2);
+        FontSizeText.Text = $"{Editor.FontSize:0} px";
+    }
     private void FontChoice_SelectionChanged(object? sender, SelectionChangedEventArgs e)
     {
         if (_document is null)
@@ -516,6 +548,11 @@ public partial class MainWindow : Window
     }
     private void Find_Click(object? sender, RoutedEventArgs e) { FindPanel.IsVisible = true; FindBox.Focus(); }
     private void CloseFind_Click(object? sender, RoutedEventArgs e) { FindPanel.IsVisible = false; Editor.Focus(); }
+    private void GuideToggle_Click(object? sender, RoutedEventArgs e)
+    {
+        GuideSidebar.IsVisible = !GuideSidebar.IsVisible;
+        ToolTip.SetTip(GuideToggle, GuideSidebar.IsVisible ? "Hide quick guide" : "Show quick guide");
+    }
 
     private void FindNext_Click(object? sender, RoutedEventArgs e)
     {
